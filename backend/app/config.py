@@ -7,7 +7,9 @@ ROOT_DIR = BASE_DIR.parent
 PORT = int(os.getenv("PORT", 5000))
 HOST = os.getenv("HOST", "0.0.0.0")
 
-UNSPSC_DICTIONARY_PATH = ROOT_DIR / "src" / "data" / "unspscDictionary.json"
+_backend_dict_path = BASE_DIR / "data" / "unspscDictionary.json"
+_frontend_dict_path = ROOT_DIR / "frontend" / "src" / "data" / "unspscDictionary.json"
+UNSPSC_DICTIONARY_PATH = _backend_dict_path if _backend_dict_path.exists() else _frontend_dict_path
 
 # Benchmark Yahoo Finance FX rates to INR
 YAHOO_FINANCE_RATES = {

@@ -1,8 +1,16 @@
+import sys
+from pathlib import Path
+
+# Ensure backend root is in sys.path so 'import app...' works from any directory
+_backend_dir = Path(__file__).resolve().parent.parent
+if str(_backend_dir) not in sys.path:
+    sys.path.insert(0, str(_backend_dir))
+
 import time
 from datetime import datetime
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from app.config import PORT
+from app.config import PORT, HOST
 
 # Routers
 from app.routes.tenant_routes import router as tenant_router
@@ -42,6 +50,24 @@ async def log_requests(request: Request, call_next):
     print(f"[{datetime.utcnow().isoformat()}] {request.method} {request.url.path} - {response.status_code} ({duration_ms}ms)")
     return response
 
+# Root endpoint - redirect or welcome
+@app.get("/", include_in_schema=False)
+def root_redirect():
+    from fastapi.responses import HTMLResponse
+    return HTMLResponse(content="""
+    <html>
+        <head><title>PROCUCEV Backend API</title></head>
+        <body style="font-family: sans-serif; text-align: center; padding: 50px; background: #f8fafc;">
+            <h1 style="color: #0284c7;">PROCUCEV Backend API is Online 🚀</h1>
+            <p>FastAPI Backend Server running on <strong>Port 5000</strong></p>
+            <div style="margin-top: 30px;">
+                <a href="http://localhost:9090" style="padding: 12px 24px; background: #0284c7; color: white; text-decoration: none; border-radius: 8px; font-weight: bold; margin-right: 12px;">Open Frontend UI (Port 9090) &rarr;</a>
+                <a href="/docs" style="padding: 12px 24px; background: #059669; color: white; text-decoration: none; border-radius: 8px; font-weight: bold;">Swagger API Docs &rarr;</a>
+            </div>
+        </body>
+    </html>
+    """)
+
 # Health check
 @app.get("/api/health")
 def health_check():
@@ -64,3 +90,13 @@ app.include_router(conversion_router)
 app.include_router(unspsc_router)
 app.include_router(report_router)
 app.include_router(schema_router)
+
+if __name__ == "__main__":
+    import uvicorn
+    print("=" * 60)
+    print(f"[PROCUCEV] Python (FastAPI) Backend Server running on http://localhost:{PORT}")
+    print(f"[PROCUCEV] Swagger UI Docs: http://localhost:{PORT}/docs")
+    print(f"[PROCUCEV] Health Check: http://localhost:{PORT}/api/health")
+    print("=" * 60)
+    uvicorn.run("app.main:app", host=HOST, port=PORT, reload=True)
+
