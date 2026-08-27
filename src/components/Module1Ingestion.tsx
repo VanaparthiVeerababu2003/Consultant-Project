@@ -55,6 +55,8 @@ interface Module1IngestionProps {
   onUpdateTenant: (tenant: TenantMaster) => void;
   ingestionQueue: RawDocumentIngestion[];
   validationRecords: ValidationPreCheckRecord[];
+  categoryYearDetails?: CategoryYearDetail[];
+  vendorYearDetails?: VendorYearDetail[];
   onFixCurrency: (record: ValidationPreCheckRecord) => void;
   onMergeVendor: (record: ValidationPreCheckRecord) => void;
   onApplyBlanketFixes?: () => void;
@@ -68,6 +70,8 @@ export const Module1Ingestion: React.FC<Module1IngestionProps> = ({
   onUpdateTenant,
   ingestionQueue,
   validationRecords,
+  categoryYearDetails,
+  vendorYearDetails,
   onFixCurrency,
   onMergeVendor,
   onApplyBlanketFixes,
@@ -75,16 +79,20 @@ export const Module1Ingestion: React.FC<Module1IngestionProps> = ({
   onRunAICategorization,
   onAddBatchUpload
 }) => {
+  const activeCategories = categoryYearDetails && categoryYearDetails.length > 0 ? categoryYearDetails : categoryYearWiseDetails;
+  const activeVendors = vendorYearDetails && vendorYearDetails.length > 0 ? vendorYearDetails : vendorYearWiseDetails;
+
   const [dragActive, setDragActive] = useState(false);
   const [filterIssue, setFilterIssue] = useState<string>('ALL');
   const [selectedYearView, setSelectedYearView] = useState<'ALL' | 'FY24' | 'FY25' | 'FY26'>('ALL');
   const [breakdownMode, setBreakdownMode] = useState<'CATEGORY' | 'VENDOR'>('CATEGORY');
   const [isBalanceExpanded, setIsBalanceExpanded] = useState<boolean>(false);
   const [isVendorBalanceExpanded, setIsVendorBalanceExpanded] = useState<boolean>(false);
-  const [selectedCategory, setSelectedCategory] = useState<CategoryYearDetail | null>(categoryYearWiseDetails[0]);
-  const [selectedVendor, setSelectedVendor] = useState<VendorYearDetail | null>(vendorYearWiseDetails[0]);
+  const [selectedCategory, setSelectedCategory] = useState<CategoryYearDetail | null>(activeCategories[0] || null);
+  const [selectedVendor, setSelectedVendor] = useState<VendorYearDetail | null>(activeVendors[0] || null);
   const [isTopItemsModalOpen, setIsTopItemsModalOpen] = useState<boolean>(false);
   const [isVendorModalOpen, setIsVendorModalOpen] = useState<boolean>(false);
+
 
   // Client & File Details Pop-up State
   const [isSetupModalOpen, setIsSetupModalOpen] = useState<boolean>(false);
@@ -155,9 +163,11 @@ export const Module1Ingestion: React.FC<Module1IngestionProps> = ({
     return rec.issue_flag === filterIssue;
   });
 
-  const totalEvaluatedSpendInrCr = categoryYearWiseDetails.reduce(
-    (sum, item) => sum + item.total_3yr_spend_inr_cr,
-    0
+  const totalEvaluatedSpendInrCr = Number(
+    activeCategories.reduce(
+      (sum, item) => sum + (item.total_3yr_spend_inr_cr || 0),
+      0
+    ).toFixed(2)
   );
 
   const allResolvedCount = validationRecords.filter((r) => r.resolved || r.issue_flag === 'Passed Clean').length;
@@ -182,7 +192,7 @@ export const Module1Ingestion: React.FC<Module1IngestionProps> = ({
   const dataQualityIndex = totalValidationCount > 0 ? Number(((allResolvedCount / totalValidationCount) * 100).toFixed(1)) : 100;
 
   // Sort categories by current selected spend view descending (highest spend category first)
-  const sortedCategories = [...categoryYearWiseDetails].sort((a, b) => {
+  const sortedCategories = [...activeCategories].sort((a, b) => {
     if (a.is_balance_category) return 1;
     if (b.is_balance_category) return -1;
     const aSpend =
@@ -205,7 +215,7 @@ export const Module1Ingestion: React.FC<Module1IngestionProps> = ({
   });
 
   // Sort vendors by current selected spend view descending (highest spend vendor first)
-  const sortedVendors = [...vendorYearWiseDetails].sort((a, b) => {
+  const sortedVendors = [...activeVendors].sort((a, b) => {
     if (a.is_balance_vendor) return 1;
     if (b.is_balance_vendor) return -1;
     const aSpend =
@@ -226,6 +236,7 @@ export const Module1Ingestion: React.FC<Module1IngestionProps> = ({
         : b.total_3yr_spend_inr_cr;
     return bSpend - aSpend;
   });
+
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">

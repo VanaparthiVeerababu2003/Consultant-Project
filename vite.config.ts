@@ -9,6 +9,13 @@ export default defineConfig({
     port: 9090,
     host: true,
     strictPort: true,
-    open: true
+    open: true,
+    proxy: {
+      '/api': {
+        target: 'http://localhost:5000',
+        changeOrigin: true,
+        secure: false
+      }
+    }
   }
 });
